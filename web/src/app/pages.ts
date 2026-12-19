@@ -46,6 +46,10 @@ const pages = {
     () => import('../features/login/LoginPage'),
     (m) => m.LoginPage,
   ),
+  setup: entry(
+    () => import('../features/setup/SetupPage'),
+    (m) => m.SetupPage,
+  ),
   integrations: entry(
     () => import('../features/integrations/IntegrationsPage'),
     (m) => m.IntegrationsPage,
@@ -103,6 +107,7 @@ export const CostPage = pages.cost.Page
 export const AlertingPage = pages.alerting.Page
 export const AuditPage = pages.audit.Page
 export const LoginPage = pages.login.Page
+export const SetupPage = pages.setup.Page
 export const IntegrationsPage = pages.integrations.Page
 export const LocalPage = pages.local.Page
 export const PrPage = pages.pr.Page

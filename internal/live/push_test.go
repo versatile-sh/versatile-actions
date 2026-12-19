@@ -69,9 +69,12 @@ func TestHookJobUpdatesJobCountsAndWatchedView(t *testing.T) {
 	src := newFakeSource()
 	src.setList(mkRun(7, model.StatusInProgress, 0))
 	src.setRun(mkRun(7, model.StatusInProgress, 1))
-	p := start(t, src, time.Hour, time.Hour)
+	p := New(Options{Repos: []string{repo}, Source: src, Fast: time.Hour, Slow: time.Hour})
+	p.v = fakeViewer{}
+	r := p.repo(repo)
 	ch, cancel := p.Subscribe(repo, 7)
 	defer cancel()
+	p.cycle(context.Background(), r, modeFull)
 	first := next(t, ch)
 	if first.Type != model.EventRunView || first.Rev != 1 {
 		t.Fatalf("snapshot = %s rev %d", first.Type, first.Rev)
@@ -80,17 +83,10 @@ func TestHookJobUpdatesJobCountsAndWatchedView(t *testing.T) {
 	p.ApplyHook(hookRun(mkRun(7, model.StatusInProgress, 1)))
 	ref := mkRun(7, model.StatusInProgress, 0).RunRef
 	p.ApplyHook(hookJob(ref, model.Job{ID: 2, Name: "extra", Status: model.StatusInProgress}))
-	var last model.Event
-	waitFor(t, func() bool {
-		select {
-		case e := <-ch:
-			last = e
-		default:
-		}
-		v, ok := last.Data.(model.RunView)
-		return ok && len(v.Run.Jobs) == 2
-	})
-	time.Sleep(30 * time.Millisecond)
+	p.cycle(context.Background(), r, p.touchMode(r))
+	for v, ok := (model.RunView{}), false; !ok || len(v.Run.Jobs) != 2; {
+		v, ok = next(t, ch).Data.(model.RunView)
+	}
 	if src.getN.Load() != gets {
 		t.Fatalf("job hook refetched the run: %d -> %d", gets, src.getN.Load())
 	}
@@ -99,13 +95,18 @@ func TestHookJobUpdatesJobCountsAndWatchedView(t *testing.T) {
 func TestHookCompletedRunMarksWatchDoneWithoutFetch(t *testing.T) {
 	t.Parallel()
 	src := newFakeSource()
+	src.setList(mkRun(8, model.StatusInProgress, 0))
 	src.setRun(mkRun(8, model.StatusInProgress, 1))
-	p := start(t, src, time.Hour, time.Hour)
+	p := New(Options{Repos: []string{repo}, Source: src, Fast: time.Hour, Slow: time.Hour})
+	p.v = fakeViewer{}
+	r := p.repo(repo)
 	ch, cancel := p.Subscribe(repo, 8)
 	defer cancel()
+	p.cycle(context.Background(), r, modeFull)
 	next(t, ch)
 	gets := src.getN.Load()
 	p.ApplyHook(hookRun(mkRun(8, model.StatusCompleted, 1)))
+	p.cycle(context.Background(), r, p.touchMode(r))
 	var types []string
 	for len(types) < 2 {
 		types = append(types, next(t, ch).Type)

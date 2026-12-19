@@ -4,6 +4,45 @@ Run one shared Mitoshi for an organization: a team server with Postgres, a read-
 
 For one person on one machine use the [local quick start](02-quick-start-local.md) instead.
 
+## The short way: simple mode
+
+Three lines of YAML, one command, one sign-in. Each person then sees only the repositories their own GitHub account can read in your organization. There is no policy file and there are no bindings to write.
+
+```yaml
+public_url: https://mitoshi.acme.com
+org: acme
+```
+
+Save it as `server.yaml`, set `MITOSHI_STORE` or add `store:` for Postgres when you want history to survive restarts, then run:
+
+```sh
+mitoshi server --config server.yaml --setup
+```
+
+The command prints a one-time setup URL on stderr (valid for one hour, unguessable). Open it, choose the organization or your user as the owner of the new GitHub App, and approve it on GitHub. GitHub hands the App id, private key, OAuth client and webhook secret straight to the server: nothing is pasted by hand. They are written to a `secrets/` directory next to the file (`setup.secrets_dir` moves it; directory `0700`, files `0600`, never logged), and `server.yaml` is updated with the non-secret fields and the paths. Then install the App on the organization (the page links to it) and restart `mitoshi server --config server.yaml`.
+
+You can also skip `--setup`: a config with no `github.app_id` and no `github.client_id` starts the setup by itself.
+
+What simple mode gives you:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `org` | none | One organization or a list. Shorthand for `repos: ["acme/*"]` plus `discover.orgs: ["acme"]` |
+| `access.default_role` | `viewer` | Role of every signed-in person: `viewer`, `maintainer` or `none` (deny everyone except `access.admins`) |
+| `access.admins` | none | GitHub logins that get `admin` (Settings, Access and the audit log) |
+
+GitHub read permission stays the ceiling: a person who cannot read a repository on GitHub gets `404` for it, whatever the role. `viewer` reads runs, samples and analyses; set `default_role: maintainer` to also allow exports and the assistant. When a person sees nothing, `GET /api/config` says why in `empty_reason` ([contract](../CONTRACT.md)) and the portal shows a matching empty state.
+
+Ask why one person can or cannot read one repository:
+
+```sh
+mitoshi access explain --config server.yaml --user alice --repo acme/web
+```
+
+It prints allow or deny and the rule that decided. With a GitHub App configured it also asks GitHub for the person's permission on the repository; otherwise it says that step was not checked.
+
+Companies with an identity provider keep using bindings and policy files: [auth and access](07-auth-and-access.md). The rest of this page is the full path with Docker Compose, Postgres and a hand-registered App.
+
 ## You need
 
 - A host that can run Docker Compose and a public HTTPS URL for it. The Compose file binds `127.0.0.1`, so put a TLS proxy in front.

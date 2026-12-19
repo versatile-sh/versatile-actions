@@ -7,6 +7,7 @@ import {
   firstRepoOf,
   inOrg,
   isEmpty,
+  listOrgs,
   orgsOf,
   readPreferences,
   resolveOrg,
@@ -21,6 +22,16 @@ const prefs = (over: Partial<Preferences> = {}): Preferences => ({
   ...emptyPreferences(),
   org: 'acme',
   ...over,
+})
+
+describe('listOrgs', () => {
+  it('splits the comma separated text of the server and trims it', () => {
+    expect(listOrgs('acme, beta ,,gamma')).toEqual(['acme', 'beta', 'gamma'])
+  })
+
+  it('is empty for an empty text', () => {
+    expect(listOrgs('')).toEqual([])
+  })
 })
 
 describe('organizations', () => {

@@ -6,6 +6,10 @@ This page describes who may see what in `mitoshi server`: sign-in, account link,
 
 A person signs in with GitHub OAuth, or with a company identity provider (Okta, Keycloak, Entra ID, Google Workspace, or any OpenID Connect issuer; SAML through the provider's OIDC bridge). With an identity provider the person must also link one GitHub login. A repository is served only when **both** checks pass on every request: GitHub says the linked login can read the repository (checked with that user's own token, cached at most 60 s), and the organization policy allows the action. The GitHub App installation token is never used to answer a user request. The default answer is no.
 
+## Simple mode
+
+Without a policy file, inline policy or bindings, a GitHub-only server runs in simple mode: `access.default_role` (default `viewer`; `maintainer` or `none` also allowed) is the role of every signed-in person and `access.admins` adds `admin` for listed logins. The built-in role policy applies (each role allows its actions on every repository) after the GitHub read check, which stays the ceiling. See [AUTH.md](AUTH.md#simple-mode-no-bindings). Any policy, binding or OIDC provider switches it off.
+
 ## Configuration
 
 ```json

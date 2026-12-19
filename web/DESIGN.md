@@ -142,3 +142,33 @@ The run page and the Logs page follow the panel contract above: every `Cell` has
 - The cost tables and the queue lists show at most 15 and 12 rows (`capped`) with a note that says how many are left out. They have no `seeAll` because no other page lists more; the CSV holds every cost row.
 - The repository list of the webhook health card takes `bound-list`.
 - `PanelHead`, `StatusIcon`, `Badge` and `KeyValueList` use the kit tooltip, not the native `title`. The panel title and the key open it only when they are cut; `StatusIcon` keeps its `aria-label`; a `Badge` with a `title` is a `Tip`, so it is also reachable by keyboard.
+
+## First-run setup
+
+The setup page (`#/setup?token=...`, `src/features/setup`) is the first thing a person sees on a new team server. It lives outside the shell, like sign-in, and reuses the login frame (`.lg-page`, `.lg-card`, the mark and the wordmark); only the card is wider (`min(100%, 32rem)`, `.ghs-card`).
+
+- One bounded card, three steps: Choose the owner, Create the GitHub App, Finish. The first two are the person's; the third is reached by the server state (`app_created`, `done`), never by a button. A server that has the app always shows the third step, whatever the person had open.
+- The progress is three bars (`.ghs-bars`, `--line-strong`, `--accent-line`) and a caption in words, `Step 2 of 3: Create the GitHub App`. The state is never color alone: the current bar is drawn twice as thick (`transform: scaleY(2)`), the list is an `ol` with `aria-current="step"`, and every item carries its name and `(done)` for a screen reader. A step is a heading (`h2`, focusable) and focus moves to it when the person moves between steps, not on first load.
+- Fixed geometry. The card has the same parts in every state: the progress row, a body that is at least `--panel-list` (16rem) tall, and a footer line. Loading, a bad link, a failed call and every step keep that box (the progress row and the footer are reserved with a no-break space and hidden while empty), so the card does not jump when the answer arrives. The actions sit at the foot of the body; a step with one button right-aligns it. A failure of the create call replaces the facts of the step in place (the kit `ErrorState`, compacted to `--space-3` of padding), it never adds a row.
+- Primitives, no new ones: `Segmented` for organization or personal account, `TextField` (mono) for the organization with its hint and error linked by `aria-describedby`, `KeyValueList` for what will be created, `Button` and `LinkButton` for actions, `Banner` for the reason of a failed return, `GuidedEmpty` for a link that does not work, `ErrorState` for a server that does not answer, `Skeleton` for the wait. `LinkButton` gained `variant` (ghost by default) so a link can be the primary action of a state.
+- Copy says what happens and what is never shown: the app key stays on the server, the facts show the owner, the organizations, the server address and a read-only access line. The expiry of the link is one muted line under the card (`This setup link works until 14:32.`).
+- The organization is prefilled with the first one the server lists. A personal account has no field: GitHub creates the app under the account signed in there and the server ignores any owner, so the step says so and the create call sends none. Switching to a personal account drops the typed organization and switching back restores the server's. The error of the organization shows only after Continue, and focus goes to the field.
+- Motion: a step enters with the existing `view-in` keyframes (opacity and translate) and the bars scale on transform; the global reduced-motion rule removes both. The Create button spins its refresh icon with the existing `is-spinning` while it prepares and while it opens GitHub, and says so in a polite status line.
+- After the return from GitHub the card says what is left, in order: install the app (a link when the server gives one), restart the server. `Check again` is the one action. A check that finds the same state says so in a reserved line; a server that does not answer says it may be restarting; a check that gets no setup back (404, or something that is not a setup) turns the card into `Mitoshi is ready` with `Sign in` only when the config of a normal server answers, and into the expired link state otherwise (the link lasts one hour and the server may still be in setup mode).
+- Never shown: the token (it lives in the hash, is sent only with the status call and the create call and is not written to any text or log), the manifest, any key, secret or id GitHub returns. The reader keeps a fixed set of fields, so a field the server adds cannot reach the page.
+- A server that has no configuration yet may not answer `GET /api/config`; on a setup link the app then boots with an empty team config instead of the unreachable page, and the setup page names what is wrong. A link the server opens as a path (`/setup?token=`, after GitHub) is rewritten at boot to `#/setup?token=` in the same folder.
+
+## Empty states of a team server
+
+A team server says why a person sees no repository (`empty_reason` of `GET /api/config`), and `NoFollowedRepos` is the one place that turns it into a state, so Home, the repository picker, Repositories, Flaky and Integrations all agree. A reason this build does not know falls back to the generic text, and a local server ignores the reason.
+
+| Reason | Title | Action |
+| --- | --- | --- |
+| `signed_out` | Sign in to see your repositories | Sign in (primary, `#/login`) |
+| `no_github_access` | No repository to show: your GitHub account can't read any repository of `<org>`, ask an org admin for access, and `Signed in as <login>` | Switch account (ends the session, opens sign-in) |
+| `nothing_followed` | No repository followed yet: an administrator sets `org:` in the server configuration and restarts it | Read the configuration reference |
+| `not_linked` | Link your GitHub account | Link GitHub account (primary, `/auth/link`) |
+
+- The organization is `org` of the config, else the first owner of `repos`, else `this organization`. The login line is left out for `sso` (a company identity that is not linked) and for nobody.
+- An empty state never opens a repository for the person: it only explains, and offers the one action that fixes it.
+- The state is one `GuidedEmpty` in the body of the panel that is empty, so the panel keeps its minimum height (`--panel-list`) and its geometry.

@@ -355,4 +355,16 @@ export const PAGE_HELP: Record<HelpKey, PageHelp> = {
       { name: 'Providers', text: 'Each button starts the sign-in of one configured identity provider.' },
     ],
   },
+  setup: {
+    title: 'Set up Mitoshi',
+    summary: 'Create the GitHub App that signs people in, in three steps, from the link the server printed.',
+    panels: [
+      { name: 'Owner', text: 'The organization or personal account that owns the GitHub App.' },
+      {
+        name: 'Create the GitHub App',
+        text: 'Sends GitHub a ready-made app request that you approve there; the app key is stored on the server and never shown.',
+      },
+      { name: 'Finish', text: 'Install the app, restart the server, then check again and sign in.' },
+    ],
+  },
 }

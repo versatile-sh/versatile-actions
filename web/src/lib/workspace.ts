@@ -70,6 +70,13 @@ export const favouritesOf = (repos: string[], p: Preferences, org: string): stri
 export const scopeRepos = (repos: string[], scope: Scope, p: Preferences, org: string): string[] =>
   scope === 'favourites' ? favouritesOf(repos, p, org) : favouritesFirst(inOrg(repos, org), p)
 
+/** The organizations the server names in one comma separated text, trimmed and without blanks. */
+export const listOrgs = (text: string): string[] =>
+  text
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
+
 /** The organizations of a list of repositories, the first spelling of each, `local` last. */
 export const orgsOf = (repos: string[]): string[] => {
   const seen = new Map<string, string>()

@@ -58,6 +58,7 @@ const forRoute: Record<HelpKey, string> = {
   compliance: '12-security-and-verification',
   integrations: '22-data-sources',
   login: '07-auth-and-access',
+  setup: '20-quick-start-team',
 }
 
 export const guideForRoute = (route: HelpKey): string => forRoute[route]

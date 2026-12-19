@@ -35,18 +35,25 @@ const successRateWindow = 7 * 24 * time.Hour
 const runCountBucket = 5 * time.Minute
 
 func (s *Handlers) visibleRepos(r *http.Request, audit bool, org string) []string {
+	visible, _ := s.visibleReposOf(r, audit, org)
+	return visible
+}
+
+func (s *Handlers) visibleReposOf(r *http.Request, audit bool, org string) (visible []string, candidates int) {
 	all := s.ConfigReposIn(org)
 	if s.opt.Auth == nil {
-		return all
+		return all, len(all)
 	}
 	all = s.discovery.WithDiscovered(r, all, org)
 	allowed := make([]bool, len(all))
+	valid := 0
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, overviewWorkers)
 	for i, repo := range all {
 		if !httpx.ValidRepo(repo) {
 			continue
 		}
+		valid++
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
@@ -62,7 +69,7 @@ func (s *Handlers) visibleRepos(r *http.Request, audit bool, org string) []strin
 			out = append(out, repo)
 		}
 	}
-	return out
+	return out, valid
 }
 
 // RepoMeta returns the cached default branch and open pull request count of a repository.

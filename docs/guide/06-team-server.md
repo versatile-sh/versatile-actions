@@ -1,6 +1,6 @@
 # Team server
 
-`mitoshi server --config config.json` runs one shared instance. It receives GitHub webhooks, acts as a read-only GitHub App, keeps history in storage, signs people in, checks access per repository and appends every sign-in and administrative action to an audit log. Samplers push to it with the job's own OIDC token, so no shared secret sits in a workflow.
+`mitoshi server --config config.yaml` (or `.json`) runs one shared instance. The fastest start is [simple mode](20-quick-start-team.md#the-short-way-simple-mode): `public_url`, `org` and `mitoshi server --setup`. It receives GitHub webhooks, acts as a read-only GitHub App, keeps history in storage, signs people in, checks access per repository and appends every sign-in and administrative action to an audit log. Samplers push to it with the job's own OIDC token, so no shared secret sits in a workflow.
 
 The full reference with every command is [DEPLOY.md](../DEPLOY.md). This page is the short path.
 
@@ -29,7 +29,7 @@ The full reference with every command is [DEPLOY.md](../DEPLOY.md). This page is
 }
 ```
 
-Secrets are never in the file. It names the environment variable (`*_env`) or a file path (`private_key_file`). The variable names are yours to choose; `session_key_env` must hold at least 32 random bytes. A complete example is `deploy/config/server.example.json`.
+The file is JSON or YAML (the same subset as `mitoshi.yaml`, decoded strictly: an unknown key or a wrong type is reported as `server.yaml:LINE: message`). Secrets are never in the file. It names the environment variable (`*_env`) or a file path (`private_key_file`, `webhook_secret_file`, `client_secret_file`, `session_key_file`; set one of the two for each secret). `github.installation_id` may be omitted when `org` is set: the server finds the installation on that organization at start. The variable names are yours to choose; `session_key_env` must hold at least 32 random bytes. A complete example is `deploy/config/server.example.json`.
 
 | Key | Meaning |
 |---|---|
@@ -37,7 +37,10 @@ Secrets are never in the file. It names the environment variable (`*_env`) or a 
 | `tls_cert`, `tls_key` | Serve TLS directly; leave empty behind a TLS proxy |
 | `trusted_proxies` | CIDRs whose `X-Forwarded-*` headers are believed |
 | `store` | `memory`, `file:<dir>` or a `postgres://` URL |
+| `org` | Simple mode: one organization or a list; shorthand for `repos: ["<org>/*"]` plus `discover.orgs` |
 | `repos` | Repositories (or owners) the server accepts events for |
+| `access` | `default_role` (`viewer` by default, `maintainer`, `none`) and `admins` (GitHub logins) when there is no policy file or binding |
+| `setup` | `secrets_dir` where first-run setup keeps the secrets GitHub returns |
 | `discover` | Per-person repository discovery, on unless `enabled` is `false`; see [Repository discovery](#repository-discovery) |
 | `retention_days` | `samples` (default 30) and `analyses` (default 365) |
 | `github` | API URL, App id and key, installation id, webhook secret, OAuth client |

@@ -86,6 +86,32 @@ describe('parseRoute', () => {
   })
 })
 
+describe('the setup route', () => {
+  it('reads the token and the error code of the hash query', () => {
+    expect(parseRoute('#/setup?token=abc&error=exchange_failed')).toEqual({
+      name: 'setup',
+      token: 'abc',
+      error: 'exchange_failed',
+    })
+  })
+
+  it('is the route without a token for a link that has none', () => {
+    expect(parseRoute('#/setup')).toEqual({ name: 'setup' })
+    expect(parseRoute('#/setup?token=')).toEqual({ name: 'setup' })
+  })
+
+  it('writes a token that needs escaping in a form it reads back whole', () => {
+    const route = { name: 'setup', token: 'a+b/c=d&e' } as const
+    expect(parseRoute(href(route))).toEqual(route)
+  })
+
+  it('does not throw on a hostile setup hash', () => {
+    for (const hash of ['#/setup?token=%', '#/setup/%E0%A4%A?token=x', '#/setup?token=%00']) {
+      expect(() => parseRoute(hash)).not.toThrow()
+    }
+  })
+})
+
 describe('repository scope', () => {
   it('opens the overview tab of a repository by default', () => {
     expect(parseRoute('#/r/o/r')).toEqual({ name: 'repo', repo: 'o/r', tab: 'overview' })
@@ -258,6 +284,9 @@ describe('href', () => {
       ...(['insights', 'failures', 'logs', 'trends'] as const).map((tab): Route => ({ name: 'pick', tab })),
       { name: 'login' },
       { name: 'login', error: 'denied' },
+      { name: 'setup' },
+      { name: 'setup', token: 'a1b2-c3' },
+      { name: 'setup', token: 'a1b2-c3', error: 'github_refused' },
       { name: 'alerting', tab: 'rules' },
       { name: 'alerting', tab: 'sinks' },
       { name: 'alerting', tab: 'thresholds' },

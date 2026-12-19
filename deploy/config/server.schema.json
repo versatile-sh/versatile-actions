@@ -5,10 +5,29 @@
   "description": "The file given to mitoshi server --config, as JSON or as YAML in the mitoshi.yaml subset. Secrets are environment variable names, never values.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["public_url", "repos", "github", "session_key_env"],
+  "required": ["public_url"],
+  "anyOf": [{ "required": ["repos"] }, { "required": ["org"] }],
   "properties": {
     "listen": { "type": "string" },
     "public_url": { "type": "string", "format": "uri" },
+    "org": {
+      "description": "Simple mode: shorthand for repos [<org>/*] plus discover.orgs. One organization or a list.",
+      "oneOf": [{ "type": "string" }, { "type": "array", "minItems": 1, "items": { "type": "string" } }]
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Roles without a policy or bindings. GitHub read permission stays the ceiling.",
+      "properties": {
+        "default_role": { "enum": ["viewer", "maintainer", "none"], "default": "viewer" },
+        "admins": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "secrets_dir": { "type": "string" } }
+    },
     "tls_cert": { "type": "string" },
     "tls_key": { "type": "string" },
     "trusted_proxies": { "type": "array", "items": { "type": "string" } },
@@ -35,18 +54,21 @@
     "github": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["client_id", "webhook_secret_env", "client_secret_env"],
+      "required": ["client_id"],
       "properties": {
         "api_url": { "type": "string" },
         "app_id": { "type": "integer" },
         "private_key_file": { "type": "string" },
         "installation_id": { "type": "integer" },
         "webhook_secret_env": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
+        "webhook_secret_file": { "type": "string" },
         "client_id": { "type": "string" },
-        "client_secret_env": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" }
+        "client_secret_env": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
+        "client_secret_file": { "type": "string" }
       }
     },
     "session_key_env": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
+    "session_key_file": { "type": "string" },
     "session": {
       "type": "object",
       "additionalProperties": false,

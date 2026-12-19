@@ -1,0 +1,17 @@
+# Simple mode. Before the first run only public_url and org are needed:
+# `mitoshi server --config server.yaml --setup` creates the GitHub App and
+# writes the github block and session_key_file below, with the secrets as files.
+public_url: https://actions.example.org
+org: example-org
+access:
+  default_role: viewer
+  admins: [example-admin]
+setup:
+  secrets_dir: /var/lib/mitoshi/secrets
+github:
+  app_id: 123456
+  client_id: Iv1.0000000000000000
+  private_key_file: /var/lib/mitoshi/secrets/app.pem
+  client_secret_file: /var/lib/mitoshi/secrets/client_secret
+  webhook_secret_file: /var/lib/mitoshi/secrets/webhook_secret
+session_key_file: /var/lib/mitoshi/secrets/session_key

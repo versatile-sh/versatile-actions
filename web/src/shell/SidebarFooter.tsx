@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from '../app/hooks'
 import { href, useRoute } from '../app/route'
 import { setHelp, toggleTheme } from '../app/uiSlice'
 import { openHelp } from '../features/help/helpStore'
-import { useLogoutMutation } from '../features/login/api'
+import { useSignOut } from '../features/login/useSignOut'
 import { useOverview } from '../features/overview/api'
 import { useNow } from '../lib/now'
 import { Avatar, Button, Collapse, Icon, Kbd, LinkButton, Menu, MenuItem, Popover } from '../ui'
@@ -125,15 +125,9 @@ export const SidebarFooter = ({ expanded }: FooterProps) => {
   const theme = useAppSelector((s) => s.ui.theme)
   const route = useRoute()
   const { fulfilledTimeStamp } = useOverview()
-  const [logout] = useLogoutMutation()
+  const signOut = useSignOut()
   const session = sessionOf(config)
   const demo = session.mode === 'demo'
-  const signOut = () => {
-    void logout().finally(() => {
-      location.replace(href({ name: 'login' }))
-      location.reload()
-    })
-  }
   const actions: Actions = {
     dark: theme === 'dark',
     onSettings: route.name === 'settings',

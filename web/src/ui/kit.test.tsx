@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { Avatar } from './Avatar'
+import { LinkButton } from './Button'
 import { Card } from './Card'
 import { Chip } from './Chip'
 import { ClipLink } from './ClipLink'
@@ -214,5 +215,21 @@ describe('Table sticky', () => {
 
   it('draws no sticky class without sticky', () => {
     expect(wrap(false)).not.toContain('is-sticky')
+  })
+})
+
+describe('LinkButton', () => {
+  it('is a ghost button unless a variant says otherwise', () => {
+    expect(html(<LinkButton href="/auth/link">Link</LinkButton>)).toContain('class="btn btn-ghost"')
+  })
+
+  it('takes the primary variant of the button scale', () => {
+    expect(
+      html(
+        <LinkButton href="/auth/link" variant="primary">
+          Link
+        </LinkButton>,
+      ),
+    ).toContain('class="btn btn-primary"')
   })
 })

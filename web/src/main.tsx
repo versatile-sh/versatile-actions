@@ -15,6 +15,8 @@ import { CrashState } from './ui/CrashState'
 import './ui/styles.css'
 import { setRemote } from './app/workspaceSlice'
 import { firstRepoOf, orgsOf, resolveOrg } from './lib/workspace'
+import { setupFallback } from './features/setup/fallback'
+import { setupLocation } from './features/setup/location'
 
 const mount = () => {
   const el = document.getElementById('root')
@@ -22,8 +24,12 @@ const mount = () => {
 }
 
 const boot = async (root: Root) => {
+  const setup = setupLocation(location)
+  if (setup) history.replaceState(history.state, '', setup)
   const config = await detectMode().catch((error: unknown) => {
     if (!(error instanceof ConfigUnavailableError)) throw error
+    const fallback = setupFallback(location.hash)
+    if (fallback) return fallback
     root.render(<Unreachable detail={error.message} onRetry={() => void start(root)} />)
     return null
   })

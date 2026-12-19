@@ -22,6 +22,26 @@ import (
 // TrendPoint is one completed run of a workflow with the durations of its jobs and steps.
 type TrendPoint = model.TrendPoint
 
+// Values of the empty_reason field of GET /api/config, set when the repository list of the caller is empty.
+const (
+	EmptySignedOut       = "signed_out"
+	EmptyNoGitHubAccess  = "no_github_access"
+	EmptyNothingFollowed = "nothing_followed"
+	EmptyNotLinked       = "not_linked"
+)
+
+func emptyReasonOf(visible, candidates int, linked bool) string {
+	switch {
+	case visible > 0:
+		return ""
+	case !linked:
+		return EmptyNotLinked
+	case candidates == 0:
+		return EmptyNothingFollowed
+	}
+	return EmptyNoGitHubAccess
+}
+
 // Config serves the dashboard configuration for the caller.
 func (s *Handlers) Config(w http.ResponseWriter, r *http.Request) {
 	var user any
@@ -30,11 +50,13 @@ func (s *Handlers) Config(w http.ResponseWriter, r *http.Request) {
 	roles := []string{}
 	var providers []auth.ProviderInfo
 	discovery := ""
+	emptyReason := ""
 	signedIn := s.opt.Auth == nil
 	if a := s.opt.Auth; a != nil {
 		providers = a.PublicProviders()
 		repos = []string{}
 		discovery = s.discovery.Mode(nil)
+		emptyReason = EmptySignedOut
 		if sess, ok := s.live(r); ok {
 			signedIn = true
 			user, linked = sess.Login(), sess.Linked()
@@ -43,7 +65,9 @@ func (s *Handlers) Config(w http.ResponseWriter, r *http.Request) {
 			}
 			roles = s.G.RolesOf(sess)
 			discovery = s.discovery.Mode(sess)
-			repos = s.visibleRepos(r, false, "")
+			var candidates int
+			repos, candidates = s.visibleReposOf(r, false, "")
+			emptyReason = emptyReasonOf(len(repos), candidates, linked)
 		}
 	} else if s.opt.LocalUser != "" {
 		user = s.opt.LocalUser
@@ -64,6 +88,12 @@ func (s *Handlers) Config(w http.ResponseWriter, r *http.Request) {
 	}
 	if discovery != "" {
 		doc["discovery"] = discovery
+	}
+	if len(repos) == 0 && emptyReason != "" {
+		doc["empty_reason"] = emptyReason
+		if s.opt.Org != "" {
+			doc["org"] = s.opt.Org
+		}
 	}
 	if signedIn {
 		doc["features"] = dto.FeaturesView{Features: ac.Features, AI: s.opt.AI.Assistant()}

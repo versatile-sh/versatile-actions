@@ -1,0 +1,7 @@
+{
+  "state": "needs_app",
+  "public_url": "https://mitoshi.example.com",
+  "org": "acme",
+  "manifest_post_url": "https://mitoshi.example.com/api/setup/manifest",
+  "expires_at": "2099-01-01T12:00:00Z"
+}

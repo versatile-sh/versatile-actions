@@ -1,0 +1,126 @@
+.lg-card.ghs-card {
+  inline-size: min(100%, 32rem);
+}
+.ghs-progress {
+  display: grid;
+  gap: var(--space-2);
+}
+.ghs-progress[data-idle] {
+  visibility: hidden;
+}
+.ghs-bars {
+  display: grid;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ghs-bar {
+  block-size: var(--space-1);
+  border-radius: var(--radius-bar);
+  background: var(--line-strong);
+  transition: block-size var(--duration-settle) var(--ease-settle);
+}
+.ghs-bar.is-done {
+  background: var(--accent-line);
+}
+.ghs-bar.is-current {
+  background: var(--accent-line);
+  block-size: var(--space-2);
+}
+.ghs-caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+.ghs-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--panel-list), auto);
+}
+.ghs-enter {
+  display: grid;
+  min-inline-size: 0;
+  animation: view-in var(--duration-settle) var(--ease-settle) both;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ghs-step {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+}
+.ghs-fields {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ghs-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  letter-spacing: var(--tracking-display);
+}
+.ghs-heading:focus {
+  outline: none;
+}
+.ghs-lead {
+  max-inline-size: var(--measure);
+  margin: 0;
+  color: var(--fg-soft);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+.ghs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ghs-actions > .btn-primary:only-child {
+  margin-inline-start: auto;
+}
+.ghs-todo {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+}
+.ghs-todo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.ghs-note {
+  min-block-size: calc(var(--text-label) * var(--leading-body));
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+.ghs-fields .banner {
+  padding-inline: var(--space-3);
+  border-block-end: 0;
+  border-radius: var(--radius-key);
+}
+.ghs-step .error-state {
+  padding-block: var(--space-3);
+  padding-inline: 0;
+}
+.ghs-foot {
+  min-block-size: calc(var(--text-meta) * var(--leading-body));
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}

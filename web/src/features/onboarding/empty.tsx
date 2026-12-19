@@ -3,16 +3,19 @@ import { setTimeRange, useTimeRange, type Range } from '../../app/range'
 import { useConfig } from '../../app/config'
 import { href, runHref, type Route } from '../../app/route'
 import { plural } from '../../lib/format'
-import type { RunSummary } from '../../model/types'
+import { listOrgs, orgsOf } from '../../lib/workspace'
+import type { AppConfig, RunSummary } from '../../model/types'
 import { Button, Empty, LinkButton } from '../../ui'
+import { useSignOut } from '../login/useSignOut'
 import { CodeBlock } from '../local/CodeBlock'
+import { emptyReasonOf, type EmptyReason } from './emptyReason'
 import { KEEP_HISTORY_COMMAND, LOCAL_RUN_COMMAND, SAMPLER_STEPS, SERVE_COMMAND } from './snippets'
 import './empty.css'
 
 export type EmptyAction =
   | { kind: 'command'; code: string; label: string }
-  | { kind: 'link'; href: string; label: string; external?: boolean }
-  | { kind: 'button'; label: string; onClick: () => void }
+  | { kind: 'link'; href: string; label: string; external?: boolean; primary?: boolean }
+  | { kind: 'button'; label: string; onClick: () => void; primary?: boolean }
 
 const DOCS_BASE = 'https://github.com/versatile-sh/mitoshi/blob/main/docs'
 
@@ -37,12 +40,20 @@ const Action = ({ action }: { action: EmptyAction }) => {
       return <CodeBlock code={action.code} label={action.label} />
     case 'link':
       return (
-        <LinkButton href={action.href} {...(action.external ? { external: true } : {})}>
+        <LinkButton
+          href={action.href}
+          {...(action.external ? { external: true } : {})}
+          {...(action.primary ? { variant: 'primary' as const } : {})}
+        >
           {action.label}
         </LinkButton>
       )
     default:
-      return <Button onClick={action.onClick}>{action.label}</Button>
+      return (
+        <Button onClick={action.onClick} {...(action.primary ? { variant: 'primary' as const } : {})}>
+          {action.label}
+        </Button>
+      )
   }
 }
 
@@ -96,10 +107,77 @@ export const NothingInRange = ({ title, why }: { title: string; why: ReactNode }
   return <GuidedEmpty title={title} why={why} action={widen} />
 }
 
-/** No repository is followed: the command that follows one, or who to ask on a team server. */
+const signedInAs = (config: AppConfig): string => (config.user && config.user !== 'sso' ? config.user : '')
+
+const orgOf = (config: AppConfig): string =>
+  (config.org ? listOrgs(config.org) : orgsOf(config.repos).slice(0, 1)).join(', ')
+
+const NoGithubAccess = ({ config }: { config: AppConfig }) => {
+  const signOut = useSignOut()
+  const login = signedInAs(config)
+  return (
+    <GuidedEmpty
+      title="No repository to show"
+      why={
+        <>
+          <span>
+            Your GitHub account can&apos;t read any repository of {orgOf(config) || 'this organization'}. Ask
+            an org admin for access.
+          </span>
+          {login ? (
+            <span className="ge-who">
+              Signed in as <span className="mono">{login}</span>
+            </span>
+          ) : null}
+        </>
+      }
+      action={{ kind: 'button', label: 'Switch account', onClick: signOut }}
+    />
+  )
+}
+
+const ReasonEmpty = ({ config, reason }: { config: AppConfig; reason: EmptyReason }) => {
+  switch (reason) {
+    case 'signed_out':
+      return (
+        <GuidedEmpty
+          title="Sign in to see your repositories"
+          why="Mitoshi shows the repositories your GitHub account can read, and nothing else."
+          action={{ kind: 'link', href: href({ name: 'login' }), label: 'Sign in', primary: true }}
+        />
+      )
+    case 'no_github_access':
+      return <NoGithubAccess config={config} />
+    case 'nothing_followed':
+      return (
+        <GuidedEmpty
+          title="No repository followed yet"
+          why={
+            <>
+              This server follows no repository. An administrator sets <code className="mono">org:</code> in
+              the server configuration and restarts it.
+            </>
+          }
+          action={docsAction('CONFIG.md', 'Read the configuration reference')}
+        />
+      )
+    default:
+      return (
+        <GuidedEmpty
+          title="Link your GitHub account"
+          why="You are signed in with your company identity. Link your GitHub account so mitoshi can show only the repositories you can read."
+          action={{ kind: 'link', href: '/auth/link', label: 'Link GitHub account', primary: true }}
+        />
+      )
+  }
+}
+
+/** No repository is followed: why, by the server's reason on a team server (never opening one for you), else the command that follows one or who to ask. */
 export const NoFollowedRepos = () => {
-  const { mode } = useConfig()
-  return mode === 'server' ? (
+  const config = useConfig()
+  const reason = config.mode === 'server' ? emptyReasonOf(config) : null
+  if (reason) return <ReasonEmpty config={config} reason={reason} />
+  return config.mode === 'server' ? (
     <GuidedEmpty
       title="No repository followed yet"
       why="This team server follows the repositories of its configuration, and none is set. Ask an administrator to add yours."

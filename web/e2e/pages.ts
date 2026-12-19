@@ -53,6 +53,7 @@ export const pages: PageCase[] = [
   { id: 'compliance', hash: '#/settings/compliance' },
   { id: 'login', hash: '#/login' },
   { id: 'login-error', hash: '#/login?error=denied' },
+  { id: 'setup', hash: '#/setup?token=demo' },
 ]
 
 export type StateCase = {

@@ -41,7 +41,7 @@ usage: mitoshi <command> [flags]
 
 ## server
 
-`mitoshi server --config <file>`: the only flag is the path of the JSON config. See [team server](06-team-server.md).
+`mitoshi server --config <file> [--setup]`: the path of the YAML or JSON config, and `--setup` to create the GitHub App from a manifest (it also starts by itself when no GitHub App or OAuth client is configured). `mitoshi access explain --config <file> --user <login> --repo <owner/name>` prints allow or deny and the deciding rule. See [team server](06-team-server.md) and [simple mode](20-quick-start-team.md#the-short-way-simple-mode).
 
 ## analyze
 

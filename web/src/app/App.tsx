@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { Boundary } from '../ui/Boundary'
 import { CrashState } from '../ui/CrashState'
 import type { AppConfig } from '../model/types'
@@ -21,6 +21,7 @@ import {
   ReposPage,
   RunPage,
   SettingsPage,
+  SetupPage,
   FleetQueuePage,
 } from './pages'
 import { pageKey, useHash, type Route } from './route'
@@ -66,18 +67,31 @@ const crash = ({ error, reset }: { error: unknown; reset: () => void }) => (
   <CrashState error={error} onRetry={reset} />
 )
 
+const Standalone = ({ config, hash, children }: { config: AppConfig; hash: string; children: ReactNode }) => (
+  <ConfigProvider value={config}>
+    <Boundary fallback={crash} resetKey={hash}>
+      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+    </Boundary>
+  </ConfigProvider>
+)
+
 export const App = ({ config }: { config: AppConfig }) => {
   const hash = useHash()
   const route = useCurrentRoute()
+  if (route.name === 'setup')
+    return (
+      <Standalone config={config} hash={hash}>
+        <SetupPage
+          {...(route.token ? { token: route.token } : {})}
+          {...(route.error ? { error: route.error } : {})}
+        />
+      </Standalone>
+    )
   if (route.name === 'login' || loginRequired(config))
     return (
-      <ConfigProvider value={config}>
-        <Boundary fallback={crash} resetKey={hash}>
-          <Suspense fallback={<RouteFallback />}>
-            <LoginPage {...(route.name === 'login' && route.error ? { error: route.error } : {})} />
-          </Suspense>
-        </Boundary>
-      </ConfigProvider>
+      <Standalone config={config} hash={hash}>
+        <LoginPage {...(route.name === 'login' && route.error ? { error: route.error } : {})} />
+      </Standalone>
     )
   return (
     <ConfigProvider value={config}>

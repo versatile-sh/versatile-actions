@@ -18,3 +18,7 @@
 .ge-action .codeblock {
   inline-size: 100%;
 }
+.ge-who {
+  display: block;
+  margin-block-start: var(--space-2);
+}

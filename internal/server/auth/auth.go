@@ -59,6 +59,7 @@ type Auth struct {
 	IDPs         map[string]IdentityProvider
 	Providers    []ProviderInfo
 	Bindings     *rbac.BindingStore
+	Implicit     func(login string) []rbac.Grant
 	Device       *DeviceFlow
 	Membership   MembershipSource
 	RefreshEvery time.Duration
@@ -616,6 +617,9 @@ func (a *Auth) finish(ctx context.Context, w http.ResponseWriter, r *http.Reques
 
 func (a *Auth) admit(ctx context.Context, s *Session) error {
 	if a.Bindings == nil {
+		if a.Implicit != nil {
+			s.grants = a.Implicit(s.login)
+		}
 		return nil
 	}
 	if err := a.loadMembership(ctx, s); err != nil {

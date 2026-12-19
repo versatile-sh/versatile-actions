@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 7788
+const PORT = Number(process.env['PW_PORT'] ?? 7788)
+const CHROMIUM = process.env['PW_CHROMIUM']
 
 const viewports = [
   { name: '1280x720', width: 1280, height: 720 },
@@ -27,6 +28,7 @@ export default defineConfig({
     reducedMotion: 'reduce',
     trace: 'off',
     screenshot: 'only-on-failure',
+    ...(CHROMIUM ? { launchOptions: { executablePath: CHROMIUM } } : {}),
   },
   projects: viewports.map((v) => ({
     name: v.name,

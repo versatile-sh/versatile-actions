@@ -175,6 +175,14 @@ func (o *OrgTokens) token(ctx context.Context, owner string) (*ownerEntry, strin
 	}
 }
 
+// InstallationOf returns the installation id of the app on owner, or ErrNoInstallation.
+func (o *OrgTokens) InstallationOf(ctx context.Context, owner string) (int64, error) {
+	if !validOwner(owner) {
+		return 0, ErrNoInstallation
+	}
+	return o.installationID(ctx, owner)
+}
+
 func (o *OrgTokens) installationID(ctx context.Context, owner string) (int64, error) {
 	key, err := parseKey(o.creds.PrivateKeyPEM)
 	if err != nil {

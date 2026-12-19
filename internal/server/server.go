@@ -94,6 +94,7 @@ type Options struct {
 	LocalUser      string
 	AI             core.AIOptions
 	State          *state.Stores
+	Org            string
 }
 
 // Server is the HTTP surface of mitoshi.
@@ -337,6 +338,7 @@ func (s *Server) newAPI() *api.Handlers {
 		OIDC:          runVerifier(s.opt),
 		IngestToken:   s.opt.IngestToken,
 		AI:            s.opt.AI,
+		Org:           s.opt.Org,
 		Prices:        s.settingsH.CostPrices,
 	}
 	if id := s.deps.Identity; id != nil {

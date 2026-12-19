@@ -30,6 +30,9 @@ import (
 type Config struct {
 	Listen         string              `json:"listen"`
 	PublicURL      string              `json:"public_url"`
+	Org            OrgList             `json:"org"`
+	Access         AccessConfig        `json:"access"`
+	Setup          SetupConfig         `json:"setup"`
 	TLSCert        string              `json:"tls_cert"`
 	TLSKey         string              `json:"tls_key"`
 	TrustedProxies []string            `json:"trusted_proxies"`
@@ -40,6 +43,7 @@ type Config struct {
 	Retention      retention.Retention `json:"retention"`
 	GitHub         GitHubConfig        `json:"github"`
 	SessionKeyEnv  string              `json:"session_key_env"`
+	SessionKeyFile string              `json:"session_key_file"`
 	OIDC           OIDCConfig          `json:"oidc"`
 	Identity       IdentityConfig      `json:"identity"`
 	Auth           AuthConfig          `json:"auth"`
@@ -178,13 +182,15 @@ type RetentionConfig struct {
 
 // GitHubConfig holds the GitHub App and OAuth settings; every secret is an environment variable name.
 type GitHubConfig struct {
-	APIURL           string `json:"api_url"`
-	AppID            int64  `json:"app_id"`
-	PrivateKeyFile   string `json:"private_key_file"`
-	InstallationID   int64  `json:"installation_id"`
-	WebhookSecretEnv string `json:"webhook_secret_env"`
-	ClientID         string `json:"client_id"`
-	ClientSecretEnv  string `json:"client_secret_env"`
+	APIURL            string `json:"api_url"`
+	AppID             int64  `json:"app_id"`
+	PrivateKeyFile    string `json:"private_key_file"`
+	InstallationID    int64  `json:"installation_id"`
+	WebhookSecretEnv  string `json:"webhook_secret_env"`
+	WebhookSecretFile string `json:"webhook_secret_file"`
+	ClientID          string `json:"client_id"`
+	ClientSecretEnv   string `json:"client_secret_env"`
+	ClientSecretFile  string `json:"client_secret_file"`
 }
 
 // OIDCConfig names the issuer and audience of sampler tokens.
@@ -203,7 +209,7 @@ type Secrets struct {
 	Providers    map[string]string
 }
 
-// ParseConfig decodes and validates a config file, applying defaults.
+// ParseConfig decodes and validates a JSON config file, applying defaults.
 func ParseConfig(r io.Reader) (Config, error) {
 	var c Config
 	dec := json.NewDecoder(io.LimitReader(r, 1<<20))
@@ -211,6 +217,18 @@ func ParseConfig(r io.Reader) (Config, error) {
 	if err := dec.Decode(&c); err != nil {
 		return Config{}, fmt.Errorf("config: %w", err)
 	}
+	return c.finish()
+}
+
+func (c Config) finish() (Config, error) {
+	c, err := c.withDefaults()
+	if err != nil {
+		return Config{}, err
+	}
+	return c, c.validate()
+}
+
+func (c Config) withDefaults() (Config, error) {
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8080"
 	}
@@ -239,6 +257,7 @@ func ParseConfig(r io.Reader) (Config, error) {
 	if c.OIDC.Audience == "" {
 		c.OIDC.Audience = oidc.DefaultAudience
 	}
+	c = c.expandOrg()
 	var err error
 	if c.Auth.Providers, err = auth.ExpandProviders(c.Auth.Providers); err != nil {
 		return Config{}, err
@@ -250,21 +269,74 @@ func ParseConfig(r io.Reader) (Config, error) {
 	if c.AI.Retrieval.Embeddings.Enabled && (!c.Platform.Queue.Enabled || !strings.HasPrefix(c.Store, "postgres")) {
 		return Config{}, errors.New("config: ai.retrieval.embeddings needs a postgres:// store and platform.queue.enabled")
 	}
-	return c, c.validate()
+	return c, nil
 }
 
-// LoadConfig reads and validates the config file at path; a .yaml or .yml file is read through the mitoshi.yaml subset parser.
+// LoadConfig reads and validates the config file at path; a .yaml or .yml file is decoded strictly with file:line errors.
 func LoadConfig(path string) (Config, error) {
+	c, err := decodeFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	out, err := c.finish()
+	if err != nil && isYAML(path) {
+		return Config{}, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return out, err
+}
+
+// LoadSetupConfig reads the config file for the first-run setup: only the fields setup needs are validated.
+func LoadSetupConfig(path string) (Config, error) {
+	c, err := decodeFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	if c, err = c.withDefaults(); err != nil {
+		return Config{}, err
+	}
+	return c, c.validateSetup()
+}
+
+func isYAML(path string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+	return ext == ".yaml" || ext == ".yml"
+}
+
+func decodeFile(path string) (Config, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("config: %w", err)
 	}
-	if ext := strings.ToLower(filepath.Ext(path)); ext == ".yaml" || ext == ".yml" {
-		if b, err = config.ToJSON(b); err != nil {
-			return Config{}, fmt.Errorf("config: %s: %w", filepath.Base(path), err)
+	return decodeNamed(filepath.Base(path), b)
+}
+
+func decodeNamed(name string, b []byte) (Config, error) {
+	var c Config
+	if isYAML(name) {
+		if err := config.DecodeStrict(name, b, &c); err != nil {
+			return Config{}, err
 		}
+		return c, nil
 	}
-	return ParseConfig(bytes.NewReader(b))
+	dec := json.NewDecoder(io.LimitReader(bytes.NewReader(b), 1<<20))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("config: %w", err)
+	}
+	return c, nil
+}
+
+// ParseNamed decodes and validates a config document held in memory; name picks YAML or JSON by extension and prefixes errors.
+func ParseNamed(name string, b []byte) (Config, error) {
+	c, err := decodeNamed(name, b)
+	if err != nil {
+		return Config{}, err
+	}
+	out, err := c.finish()
+	if err != nil && isYAML(name) {
+		return Config{}, fmt.Errorf("%s: %w", name, err)
+	}
+	return out, err
 }
 
 func (c Config) validate() error {
@@ -287,13 +359,13 @@ func (c Config) validate() error {
 			return fmt.Errorf("config: invalid repos entry %q", r)
 		}
 	}
-	for field, v := range map[string]string{
-		"github.webhook_secret_env": c.GitHub.WebhookSecretEnv,
-		"github.client_secret_env":  c.GitHub.ClientSecretEnv,
-		"session_key_env":           c.SessionKeyEnv,
+	for _, ref := range []struct{ field, env, file string }{
+		{"github.webhook_secret", c.GitHub.WebhookSecretEnv, c.GitHub.WebhookSecretFile},
+		{"github.client_secret", c.GitHub.ClientSecretEnv, c.GitHub.ClientSecretFile},
+		{"session_key", c.SessionKeyEnv, c.SessionKeyFile},
 	} {
-		if !core.EnvName.MatchString(v) {
-			return fmt.Errorf("config: %s must name an environment variable, never hold the secret", field)
+		if err := checkSecretRef(ref.field, ref.env, ref.file); err != nil {
+			return err
 		}
 	}
 	if strings.Contains(c.GitHub.PrivateKeyFile, "-----BEGIN") {
@@ -302,9 +374,11 @@ func (c Config) validate() error {
 	if c.GitHub.ClientID == "" {
 		return errors.New("config: github.client_id is required")
 	}
-	hasID, hasKey, hasInstall := c.GitHub.AppID != 0, c.GitHub.PrivateKeyFile != "", c.GitHub.InstallationID != 0
-	if (hasID || hasKey || hasInstall) && (!hasID || !hasKey || !hasInstall) {
-		return errors.New("config: github app_id, private_key_file and installation_id go together")
+	if err := c.GitHub.validateApp(len(c.Org) > 0); err != nil {
+		return err
+	}
+	if err := c.Access.validate(); err != nil {
+		return err
 	}
 	if iu, err := url.Parse(c.OIDC.Issuer); err != nil || iu.Scheme != "https" || iu.Host == "" {
 		return errors.New("config: oidc.issuer must be an https URL")
@@ -399,18 +473,18 @@ func (c Config) Resolve(getenv func(string) string) (Secrets, error) {
 		}
 		return v, nil
 	}
-	w, err := read(c.GitHub.WebhookSecretEnv)
+	w, err := readSecret(getenv, "github.webhook_secret", c.GitHub.WebhookSecretEnv, c.GitHub.WebhookSecretFile)
 	if err != nil {
 		return s, err
 	}
-	k, err := read(c.SessionKeyEnv)
+	k, err := readSecret(getenv, "session_key", c.SessionKeyEnv, c.SessionKeyFile)
 	if err != nil {
 		return s, err
 	}
 	if len(k) < 32 {
-		return s, fmt.Errorf("config: %s must hold at least 32 bytes", c.SessionKeyEnv)
+		return s, errors.New("config: the session key must hold at least 32 bytes")
 	}
-	cs, err := read(c.GitHub.ClientSecretEnv)
+	cs, err := readSecret(getenv, "github.client_secret", c.GitHub.ClientSecretEnv, c.GitHub.ClientSecretFile)
 	if err != nil {
 		return s, err
 	}

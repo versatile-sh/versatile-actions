@@ -63,6 +63,7 @@ export type Route =
   | { name: 'alerting'; tab?: AlertingTab }
   | { name: 'settings'; tab?: SettingsTab; query?: string }
   | { name: 'login'; error?: string }
+  | { name: 'setup'; token?: string; error?: string }
   | { name: 'runs'; repo?: string }
   | { name: 'prs'; repo?: string }
   | { name: 'flaky'; repo?: string }
@@ -197,6 +198,11 @@ const parseHash = (hash: string): Route => {
     const error = query.get('error')
     return error ? { name: 'login', error } : { name: 'login' }
   }
+  if (head === 'setup') {
+    const token = query.get('token')
+    const error = query.get('error')
+    return { name: 'setup', ...(token ? { token } : {}), ...(error ? { error } : {}) }
+  }
   if (head === 'admin') {
     const page = parts[1]
     return isSettingsSection(page) && page !== 'integrations'
@@ -279,6 +285,13 @@ export const href = (r: Route): string => {
       return `${r.tab ? `#/settings/${r.tab}` : '#/settings'}${r.query ? `?${r.query}` : ''}`
     case 'login':
       return r.error ? `#/login?error=${encodeURIComponent(r.error)}` : '#/login'
+    case 'setup': {
+      const q = new URLSearchParams()
+      if (r.token) q.set('token', r.token)
+      if (r.error) q.set('error', r.error)
+      const rest = q.toString()
+      return rest ? `#/setup?${rest}` : '#/setup'
+    }
     default:
       return unreachable(r)
   }

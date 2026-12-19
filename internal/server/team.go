@@ -336,6 +336,14 @@ func newIdentity(ctx context.Context, cfg srvconfig.Config, secrets srvconfig.Se
 	return nil
 }
 
+func applySimpleAccess(cfg srvconfig.Config, authn *auth.Auth, policy *rbac.Policy) *rbac.Policy {
+	if policy != nil || authn.Bindings != nil || !cfg.SimpleAccess() {
+		return policy
+	}
+	authn.Implicit = cfg.AccessGrants
+	return rbac.BindingsPolicy()
+}
+
 func storedBindings(ctx context.Context, st settings.Store) (bool, error) {
 	if st == nil {
 		return false, nil
@@ -388,13 +396,17 @@ func openPlatformState(ctx context.Context, cfg srvconfig.Config, secrets srvcon
 func MainServer(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("server", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	path := fs.String("config", "", "path of the JSON config file")
+	path := fs.String("config", "", "path of the YAML or JSON config file")
+	setupMode := fs.Bool("setup", false, "create the GitHub App from a manifest and store its credentials")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *path == "" {
-		say(stderr, "usage: mitoshi server --config file")
+		say(stderr, "usage: mitoshi server --config file [--setup]")
 		return 2
+	}
+	if *setupMode || firstRun(*path) {
+		return runSetup(ctx, *path, *setupMode, stderr)
 	}
 	cfg, err := srvconfig.LoadConfig(*path)
 	if err != nil {
@@ -540,11 +552,12 @@ func MainServer(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	if policy == nil && authn.Bindings != nil {
 		policy = rbac.BindingsPolicy()
 	}
+	policy = applySimpleAccess(cfg, authn, policy)
 	opt := Options{
 		Mode: core.ModeServer, Repos: cfg.Repos, WebhookSecret: secrets.Webhook, PublicURL: cfg.PublicURL, Auth: authn,
 		OIDC:           &oidc.OIDCVerifier{Issuer: cfg.OIDC.Issuer, Audience: cfg.OIDC.Audience},
 		TrustedProxies: proxies, SecureCookies: secure, Policy: policy, SCIMToken: secrets.SCIMToken, Actions: act.cfg, Retention: sweeper,
-		AI: core.AIOptions{Operator: cfg.AI, Providers: aiProviders, Chats: aiChats}, State: ps.stores,
+		AI: core.AIOptions{Operator: cfg.AI, Providers: aiProviders, Chats: aiChats}, State: ps.stores, Org: strings.Join(cfg.Org, ","),
 	}
 	if ps.settings != nil {
 		opt.AI.Store = settings.AIPolicy(ps.settings, guard.ActorFrom)
@@ -657,7 +670,13 @@ func teamSource(ctx context.Context, cfg srvconfig.Config) (*rotating, error) {
 		if err != nil {
 			return nil, fmt.Errorf("github app key: %w", err)
 		}
-		app := &github.AppTokens{AppID: g.AppID, PrivateKeyPEM: pem, InstallationID: g.InstallationID, APIURL: g.APIURL}
+		install := g.InstallationID
+		if install == 0 {
+			if install, err = installationOfOrg(ctx, g, pem, cfg.Org); err != nil {
+				return nil, err
+			}
+		}
+		app := &github.AppTokens{AppID: g.AppID, PrivateKeyPEM: pem, InstallationID: install, APIURL: g.APIURL}
 		return &rotating{token: app.Token, apiURL: g.APIURL, app: app}, nil
 	}
 	t, err := github.Token(ctx)
@@ -665,6 +684,21 @@ func teamSource(ctx context.Context, cfg srvconfig.Config) (*rotating, error) {
 		return nil, fmt.Errorf("no GitHub App configured and no token found")
 	}
 	return &rotating{token: func(context.Context) (string, error) { return t, nil }, apiURL: g.APIURL}, nil
+}
+
+func installationOfOrg(ctx context.Context, g srvconfig.GitHubConfig, pem []byte, orgs []string) (int64, error) {
+	if len(orgs) == 0 {
+		return 0, errors.New("github.installation_id is not set and no org names where the app is installed")
+	}
+	tokens, err := github.NewOrgTokens(github.AppCredentials{AppID: g.AppID, PrivateKeyPEM: pem}, g.APIURL)
+	if err != nil {
+		return 0, err
+	}
+	id, err := tokens.InstallationOf(ctx, strings.ToLower(orgs[0]))
+	if errors.Is(err, github.ErrNoInstallation) {
+		return 0, fmt.Errorf("the GitHub App is not installed on %s: install it on the organization, then restart", orgs[0])
+	}
+	return id, err
 }
 
 type sharedRotating struct {

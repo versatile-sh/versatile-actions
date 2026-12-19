@@ -31,6 +31,7 @@ func commands() []command {
 		{"watch", "local live dashboard opened on one run URL", server.MainWatch},
 		{"migrate", "apply pending Postgres migrations with the schema-owner credential", server.MainMigrate},
 		{"server", "team server: webhooks, GitHub App, storage, access control", server.MainServer},
+		{"access", "explain why a person can or cannot read a repository on a team server", server.MainAccess},
 		{"app", "create a GitHub App for serve to use instead of your gh token", server.MainApp},
 		{"login", "sign in to a team server with GitHub (device flow)", server.MainLogin},
 		{"logout", "sign out of a team server and delete the saved session", server.MainLogout},

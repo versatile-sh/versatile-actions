@@ -321,6 +321,8 @@ export type AppConfig = {
   sampler?: boolean
   preferences?: boolean
   user?: string | null
+  org?: string
+  empty_reason?: string
   linked?: boolean
   roles?: string[]
   providers?: { id: string; kind: string; display_name: string; login_url: string }[]

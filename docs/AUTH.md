@@ -11,6 +11,26 @@ This page is about who you are and which role you get. What a role may do, and t
 
 Repository visibility always mirrors GitHub. Every endpoint that names a repository (`overview`, `runs`, `run`, `prs`, `pr`, `trends`, `run/logs`, `run/diagnosis`, `run/graph`, `run/analysis`, `run/samples`, `stream`) asks GitHub, with the person's own token, whether they can read it, and then asks the policy. `GET /api/config` lists only the repositories the caller may read, and none when signed out. With `discover` on, the list also holds the allowed repositories the caller's GitHub token can see ([guide](guide/06-team-server.md#repository-discovery)).
 
+## Simple mode (no bindings)
+
+With GitHub sign-in and no `policy_file`, `policy` or `auth.bindings`, nobody has to be bound to anything. Every person who signs in gets `access.default_role` (default `viewer`) and sees exactly the repositories of the configured `org` or `repos` that their own GitHub token can read. `access.admins` lists GitHub logins that also get `admin`.
+
+```yaml
+public_url: https://mitoshi.acme.com
+org: acme
+access:
+  default_role: viewer
+  admins: [alice]
+```
+
+| `default_role` | Effect |
+| --- | --- |
+| `viewer` (default) | Read runs, samples and analyses |
+| `maintainer` | Also export and use the assistant |
+| `none` | Deny everyone except the admins; restores deny-all |
+
+GitHub read permission is the ceiling in every case. Simple mode turns itself off as soon as a policy, an inline policy, bindings, an OIDC provider or `identity.provider: oidc` is configured; those keep the deny-by-default rules below. The roles of simple mode are held on the session at sign-in; changing `access` needs a restart. `mitoshi access explain --config <file> --user <login> --repo <owner/name>` prints the verdict and the deciding rule.
+
 ## Providers
 
 ```json

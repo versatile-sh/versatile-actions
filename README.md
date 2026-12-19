@@ -232,7 +232,8 @@ Mitoshi works with no configuration. A `mitoshi.yaml` at the repository root, or
 | `--api-budget` | `3000` | GitHub REST requests per hour the discovered repositories may use; polling slows to stay under it (`0` removes the bound) |
 | `--store` | `file:$XDG_STATE_HOME/mitoshi/store` | `memory`, `file:<dir>` or a `postgres://` URL (also `MITOSHI_DATABASE_URL`); keeps runs, jobs, logs and GitHub ETags so a restart asks GitHub only for what changed |
 | `--api-url` | `https://api.github.com` | A GitHub Enterprise Server API URL |
-| `server --config` | none | The team server's JSON config; an example is in [`deploy/config/server.example.json`](deploy/config/server.example.json) |
+| `server --config` | none | The team server's YAML or JSON config; examples are [`server.example.yaml`](deploy/config/server.example.yaml) and [`server.example.json`](deploy/config/server.example.json). `--setup` creates the GitHub App from a manifest ([simple mode](docs/guide/20-quick-start-team.md#the-short-way-simple-mode)) |
+| `access explain --config --user --repo` | none | Prints allow or deny and the rule that decided |
 
 <a id="team-server"></a>
 
@@ -241,7 +242,7 @@ Mitoshi works with no configuration. A `mitoshi.yaml` at the repository root, or
   <img src="docs/assets/section-team-server-light.svg" alt="Team server" width="100%">
 </picture>
 
-The team server checks access per repository, signs users in through GitHub OAuth or an identity provider, keeps history in Postgres, appends every sign-in and administrative action to an audit log and runs on GitHub Enterprise Server. The token never reaches the browser and is never logged or stored; text that comes from CI is treated as untrusted data. Specs: [docs/AUTHZ.md](docs/AUTHZ.md), [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md), [docs/SECURITY-HOMOLOGATION.md](docs/SECURITY-HOMOLOGATION.md) (a checklist for teams that review it before approving it), [docs/VERIFY.md](docs/VERIFY.md) (checksums, SBOMs and provenance of a release) and [SECURITY.md](SECURITY.md).
+The shortest start is three lines of YAML (`public_url`, `org`) and `mitoshi server --setup`: each person sees only the repositories their own GitHub account can read ([guide](docs/guide/20-quick-start-team.md#the-short-way-simple-mode)). The team server checks access per repository, signs users in through GitHub OAuth or an identity provider, keeps history in Postgres, appends every sign-in and administrative action to an audit log and runs on GitHub Enterprise Server. The token never reaches the browser and is never logged or stored; text that comes from CI is treated as untrusted data. Specs: [docs/AUTHZ.md](docs/AUTHZ.md), [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md), [docs/SECURITY-HOMOLOGATION.md](docs/SECURITY-HOMOLOGATION.md) (a checklist for teams that review it before approving it), [docs/VERIFY.md](docs/VERIFY.md) (checksums, SBOMs and provenance of a release) and [SECURITY.md](SECURITY.md).
 
 <a id="documentation"></a>
 
