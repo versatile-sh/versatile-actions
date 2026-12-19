@@ -24,7 +24,7 @@ describe('guides', () => {
 
   it('bundles exactly the pages the drawer lists, so a renamed doc fails here and not in production', () => {
     expect(bundledSlugs().toSorted()).toEqual(GUIDES.map((g) => g.slug).toSorted())
-    expect(bundledSlugs()).toHaveLength(25)
+    expect(bundledSlugs()).toHaveLength(26)
   })
 
   it('falls back to the slug for an unknown guide', () => {
