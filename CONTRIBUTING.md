@@ -20,6 +20,28 @@ mise run check
 
 It runs gofmt, `go vet`, go-lint, the race tests and Semgrep on new findings. lefthook runs it before every push.
 
+## The CI jobs, locally
+
+```sh
+mise run ci-local
+```
+
+Runs every job of `.github/workflows/ci.yml` on this machine, so GitHub only confirms: `check`, `cross`, `postgres`
+(the pinned Postgres image on a free port, removed on exit), `web`, `layout-integrity`, `lighthouse-portal` (built binary
+on a free port, not the Docker image) and `lighthouse-site`. Jobs run in parallel lanes under `nice -n 19` and `taskset`
+on 80% of the cores (`--budget`, at most 90). Each job logs to `.ci-local/<job>.log`; the summary prints one line per job
+and the exit code is 1 on any failure. It never pushes and never touches git state.
+
+```sh
+mise run ci-local -- --fast
+mise run ci-local -- --only check,web
+mise run ci-local -- --skip lighthouse-site
+```
+
+`--fast` skips `cross` and both Lighthouse jobs. `layout-integrity` passes `PW_PORT` (a free port) and `PW_CHROMIUM`
+(the system Chromium) to Playwright; `web/playwright.config.ts` must read them, otherwise the job needs port 7788 free.
+Docker and Chromium must be installed.
+
 ## Layout
 
 [docs/CONTRACT.md](docs/CONTRACT.md) is binding: it lists every package, the signatures they share, the commands, the

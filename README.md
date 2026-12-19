@@ -275,6 +275,8 @@ mise run check
 
 The check runs gofmt, `go vet`, go-lint, the race tests and Semgrep on new findings. lefthook runs it before every push.
 
+`mise run ci-local` runs every job of the CI workflow on your machine (`-- --fast` skips Lighthouse and the cross builds).
+
 <a id="license"></a>
 
 <picture>

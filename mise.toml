@@ -27,6 +27,10 @@ description = "Dashboard typecheck and lint (no tests, no build); run the full p
 dir = "web"
 run = ["pnpm typecheck", "pnpm lint"]
 
+[tasks.ci-local]
+description = "Every job of .github/workflows/ci.yml on this machine (--fast, --only, --skip); logs in .ci-local/"
+run = "tools/gate/ci-local.sh"
+
 [tasks.deploy]
 description = "Helm lint and template, docker compose config, hadolint and actionlint; tools that are not installed are reported and skipped"
 run = "tools/gate/deploy.sh"

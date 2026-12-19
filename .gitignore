@@ -1,3 +1,4 @@
 /mitoshi
 *.test
 *.out
+/.ci-local/
