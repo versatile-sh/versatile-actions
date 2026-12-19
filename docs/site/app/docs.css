@@ -87,6 +87,9 @@ article h3 {
 article h1 {
   font-weight: 700;
 }
+article :is(h2, h3) button {
+  font-weight: 700;
+}
 article table {
   font-variant-numeric: tabular-nums;
 }

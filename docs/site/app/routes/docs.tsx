@@ -11,7 +11,10 @@ import { DocsHeader } from '@/components/docs-header';
 import { SiteFooter } from '@/components/site-footer';
 import { useMDXComponents } from '@/components/mdx';
 import { seo } from '@/lib/seo';
+import monoAscii from '../assets/jetbrains-mono-ascii.woff2?url';
 import { preloadAllDocsPages } from '@/lib/docs-preload';
+
+export const links: Route.LinksFunction = () => [{ rel: 'preload', href: monoAscii, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }];
 
 let serializedTree: ReturnType<typeof source.serializePageTree> | undefined;
 
